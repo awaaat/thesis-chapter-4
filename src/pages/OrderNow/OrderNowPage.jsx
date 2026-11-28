@@ -147,7 +147,7 @@ export default function OrderNowPage() {
   async function finish() {
     setBusy(true); setBanner("");
     try {
-      await persist({});
+      if (!tokenRef.current) await persist({});
       const res = await submitOrder(tokenRef.current, {});
       clearToken();
       setResult(res);

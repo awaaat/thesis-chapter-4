@@ -18,11 +18,14 @@ export class OrderApiError extends Error {
 const NETWORK_MSG =
   "Couldn't reach the server. Check your connection and try again, or email us at info@scapedatasolutions.com";
 
-async function request(path, { method = "GET", body, form } = {}) {
+async function requestOnce(path, { method = "GET", body, form } = {}) {
   let res;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 90000); // longer than a Render cold start
   try {
     res = await fetch(`${API_BASE_URL}/orders${path}`, {
       method,
+      signal: ctrl.signal,
       credentials: "include",
       headers: form || body === undefined ? undefined : { "Content-Type": "application/json" },
       body: form ? form : body === undefined ? undefined : JSON.stringify(body),
@@ -30,6 +33,7 @@ async function request(path, { method = "GET", body, form } = {}) {
   } catch {
     throw new OrderApiError(NETWORK_MSG, 0);
   }
+  clearTimeout(timer);
   if (res.status === 204) return null;
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
@@ -45,6 +49,23 @@ async function request(path, { method = "GET", body, form } = {}) {
     throw new OrderApiError("Something went wrong. Please try again or email info@scapedatasolutions.com", res.status);
   }
   return data;
+}
+
+// Retries only when the server never answered, or was waking up (502/503/504).
+// Retried: GET, PATCH (same values twice is harmless) and submit (idempotent per token).
+// Never retried: creating a draft (POST /start/, /quick/), which would make a second order.
+async function request(path, opts = {}) {
+  const retryable = (opts.method || "GET") !== "POST" || /\/submit\/$/.test(path);
+  const delays = retryable ? [2000, 5000, 10000] : [];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce(path, opts);
+    } catch (err) {
+      const transient = err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504;
+      if (!transient || attempt >= delays.length) throw err;
+      await new Promise((r) => setTimeout(r, delays[attempt]));
+    }
+  }
 }
 
 export const getCatalog = () => request(`/catalog/?site=${SITE_KEY}`);
