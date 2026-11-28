@@ -225,7 +225,8 @@ export default async function handler(req, res) {
     }
 
     return res.status(400).json({ error: "unknown action" });
-  } catch (e) {
+  } catch (err) {
+    console.error("order-relay failed:", err?.message || err);
     return res.status(503).json({
       error: "We couldn't save your order. Please try again or email info@scapedatasolutions.com",
     });
