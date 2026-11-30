@@ -9,7 +9,7 @@ import {
 import styles from "./OrderNowPage.module.css";
 
 const CORE_PLACEHOLDERS = {
-  name: "Your full name", email: "you@email.com", phone: "+254 700 000 000", country: "Country",
+  name: "Your full name", email: "you@email.com", phone: "+1 555 123 4567", country: "Country",
   company: "Company / institution", topic: "Working title of your thesis or project",
 };
 const INPUT_TYPE = { email: "email", phone: "tel", deadline: "date" };

@@ -83,7 +83,7 @@ export default function LandingContact({ page }) {
 
         <div className={styles.row}>
           <label>Phone / WhatsApp (with country code)
-            <input type="tel" name="phone" value={form.phone} onChange={onChange} placeholder="+254 700 000 000" autoComplete="tel" />
+            <input type="tel" name="phone" value={form.phone} onChange={onChange} placeholder="+1 555 123 4567" autoComplete="tel" />
           </label>
           <label>Academic level
             <select name="level" value={form.level} onChange={onChange}>
